@@ -42,5 +42,9 @@ def test_unknown_ollama_embedding_model_fails_loudly() -> None:
 
 def test_ollama_chat_model_uses_the_configured_seed() -> None:
     # A fixed seed keeps nightly evaluation scores comparable (answer.grounding_score).
-    assert get_chat_model(Settings(llm_provider="ollama")).seed == 42
-    assert get_chat_model(Settings(llm_provider="ollama", ollama_seed=None)).seed is None
+    from langchain_ollama import ChatOllama
+
+    seeded = get_chat_model(Settings(llm_provider="ollama"))
+    unseeded = get_chat_model(Settings(llm_provider="ollama", ollama_seed=None))
+    assert isinstance(seeded, ChatOllama) and seeded.seed == 42
+    assert isinstance(unseeded, ChatOllama) and unseeded.seed is None
