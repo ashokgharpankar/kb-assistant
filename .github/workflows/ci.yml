@@ -157,6 +157,11 @@ jobs:
           tags: ${{ env.IMAGE }}:${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          # Always rebuild the runtime stage. It runs apt-get/apk upgrade for OS fixes; a
+          # cached layer keeps the old packages, so the scan fails on CVEs that are already
+          # fixed upstream (2026-12-05: zlib, zstd, openssl, busybox). The dependency
+          # stages stay cached, so this costs seconds.
+          no-cache-filters: runtime
       - name: Scan for vulnerabilities (fail on fixable HIGH or CRITICAL)
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock \
