@@ -8,60 +8,93 @@ as the code. Two views:
 
 ---
 
-## Current state: Phase 2c (local app, Cognito sign-in in AWS)
+## Current state: Phase 8 (runs locally; AWS dev stack written in Terraform, not yet applied)
+
+Phases 0–7 are done and Phase 8 (cost controls) is in progress. Everything below runs
+locally with Docker Compose or on kind. The AWS stack in `infra/terraform` (ECS Fargate,
+Aurora, CloudFront) is written and validated in CI but not applied yet: the first apply
+waits on a Bedrock quota increase. Only Cognito, ECR, budgets, the GitHub OIDC roles and
+the eval-index bucket exist in AWS today.
 
 ```mermaid
 flowchart TB
-  subgraph Sources
-    PDF[Well-Architected<br/>Framework PDF]
-    MD[Runbooks .md]
+  subgraph Clients
+    UI[React UI<br/>apps/web, nginx]
+    MCPC([MCP clients<br/>Claude Desktop, IDEs])
   end
 
-  subgraph Ingest["kb ingest"]
-    L[Loader<br/>PyMuPDF + TOC] --> C[Chunker<br/>1200 chars, 200 overlap]
-    C --> FP{Fingerprint<br/>changed?}
-    FP -- yes --> E[Embed in batches]
-    FP -- no --> SKIP[Skip]
+  subgraph API["FastAPI (apps/api)"]
+    AU{Access token valid?<br/>Cognito JWKS, cached}
+    GI{Input screen<br/>prompt-injection patterns}
+    CA{Answer cache<br/>exact, semantic off by default}
+    BU{Daily spend cap<br/>degrades in steps}
+    MODE{Mode}
+    PIPE[RAG pipeline]
+    AGENT[LangGraph agent<br/>max 3 searches]
+    RET[Retriever<br/>hybrid: vector + full-text,<br/>similarity floor 0.62]
+    GEN[Generate<br/>numbered sources, SSE stream]
+    ROUTE{Refusal with strong<br/>evidence? escalate once}
+    GG[Grounding check<br/>claims must cite sources]
   end
 
-  subgraph Local["Local machine"]
-    OL[(Ollama<br/>nomic-embed-text<br/>llama3.2)]
-    PG[(Postgres + pgvector<br/>HNSW cosine index)]
-    LF[(Langfuse<br/>one trace per question)]
+  MCPS[MCP server<br/>apps/mcp, read-only tools]
+
+  subgraph Data["Postgres 17 + pgvector"]
+    CH[(kb_chunks_SPACE<br/>HNSW + tsvector)]
+    CT[(kb_answer_cache_DIMS)]
+    SP[(kb_spend)]
   end
 
-  subgraph Web["Browser"]
-    UI[React UI<br/>apps/web] -- "fetch POST /api/ask/stream<br/>Authorization: Bearer access token" --> VP[Vite dev proxy<br/>/api → :8000]
+  OL[(Ollama<br/>llama3.2, nomic-embed-text)]
+  BR[(Amazon Bedrock<br/>Nova, Titan; after quota)]
+
+  subgraph Obs["Observability"]
+    LF[Langfuse traces]
+    PR[Prometheus + Grafana<br/>SLO burn-rate alerts]
   end
 
-  subgraph AWS["AWS (Terraform: envs/dev)"]
-    CG[Cognito user pool<br/>managed login, PKCE<br/>Essentials, admin-created users]
-  end
+  ING[kb ingest<br/>heading-path chunks,<br/>fingerprints skip unchanged] --> CH
 
-  UI -- "sign in (redirect)<br/>code + PKCE → tokens" --> CG
-
-  subgraph Ask["kb ask / POST /ask / POST /ask/stream (SSE)"]
-    Q[Question] --> QE[Embed question]
-    QE --> S[Top-k search<br/>similarity floor]
-    S -- nothing relevant --> NF[Not found<br/>no model call]
-    S -- chunks --> P[Prompt with<br/>numbered sources]
-    P --> G[Generate]
-    G -- tokens as written --> A[Answer + citations<br/>tokens, cost, TTFT]
-  end
-
-  VP --> AU{Access token valid?<br/>signature, issuer, expiry,<br/>token_use, client_id}
-  AU -- no --> R401[401]
-  AU -- yes --> Q
-  AU -. "public keys (JWKS), cached" .-> CG
-  PDF --> L
-  MD --> L
-  E <--> OL
-  E --> PG
-  QE <--> OL
-  S <--> PG
-  G <--> OL
-  Ask -. retrieve + generate spans .-> LF
+  UI -- "POST /api/ask/stream" --> AU --> GI
+  GI -- blocked --> NF[Not found, $0]
+  GI --> CA
+  CA -- hit --> OUT[Answer + citations,<br/>tokens, cost, TTFT]
+  CA -- miss --> BU --> MODE
+  MODE -- pipeline --> PIPE --> RET
+  MODE -- agent --> AGENT --> MCPS --> RET
+  MCPC --> MCPS
+  RET <--> CH
+  RET -- nothing above floor --> NF
+  RET --> GEN --> ROUTE --> GG --> OUT
+  GEN <--> OL
+  GEN -. AWS .-> BR
+  CA <--> CT
+  BU <--> SP
+  GEN -. traces .-> LF
+  AU -. /metrics .-> PR
 ```
+
+Guardrails, cache, budget and routing wrap the pipeline and the agent alike
+([ADR 0017](../adr/0017-guardrails.md), [0018](../adr/0018-answer-cache.md),
+[0019](../adr/0019-routing-and-spend-cap.md)). Routing and the spend cap are off by default.
+
+### CI and delivery
+
+```mermaid
+flowchart LR
+  PR[Pull request] --> CI[ci: ruff, mypy, pytest + pgvector,<br/>web tests, terraform/tflint,<br/>checkov, gitleaks]
+  CI --> IMG[Build images, Trivy scan,<br/>SBOM]
+  IMG -- main only --> GHCR[(GHCR)]
+  IMG -. main, once the role is set .-> ECR[(Amazon ECR<br/>via GitHub OIDC)]
+  PR -- retrieval or dataset changes --> EV1[eval: retrieval tier<br/>~3 min, no model calls]
+  NIGHT[Nightly or label eval:full] --> EV2[eval: full tier<br/>local model on CPU, seeded]
+  EV1 & EV2 --> GATE{gate.toml floors<br/>+ baseline.json}
+  IDX[(Private S3: eval index,<br/>checksum-verified)] -. OIDC read-only .-> EV1 & EV2
+```
+
+The sequence and sign-in diagrams below were drawn in Phase 2c and still describe the
+request path; since then the steps in the diagram above sit around "retrieve" and
+"generate".
 
 ### Ask: sequence
 
@@ -133,9 +166,24 @@ erDiagram
     text fingerprint
     int chunk_count
   }
+  kb_answer_cache_DIMS {
+    bigserial id PK
+    text namespace
+    text question_norm
+    vector embedding
+    jsonb answer
+    int hits
+  }
+  kb_spend {
+    date day PK
+    numeric usd
+    int answers
+  }
 ```
 
-`SPACE` is the embedding space, for example `ollama_nomic_embed_text_768`.
+`SPACE` is the embedding space, for example `ollama_nomic_embed_text_768`. `DIMS` is its vector size. The cache namespace is a hash of everything that changes an
+answer (model, prompt, corpus), so a change starts a fresh namespace instead of invalidating
+entries ([ADR 0018](../adr/0018-answer-cache.md)).
 
 ---
 
@@ -163,32 +211,43 @@ sequenceDiagram
 
 ## Target architecture (end of Phase 8)
 
+Updated 2026-12-06 to match the AWS decisions taken in Phase 6c: Aurora instead of
+S3 Vectors and DynamoDB ([ADR 0024](../adr/0024-aurora-serverless-for-aws.md)), ECS Fargate
+and a one-off ingestion task instead of Lambda ([ADR 0014](../adr/0014-ecs-fargate-for-the-app.md)),
+and no NAT Gateway ([ADR 0015](../adr/0015-network-without-nat.md)). Those ADRs become
+Accepted when the dev stack is applied. The MCP server stays a stdio process on the
+client's machine ([ADR 0012](../adr/0012-mcp-server.md)); a remote MCP endpoint in AWS is
+not decided, so it isn't drawn.
+
 ```mermaid
 flowchart TB
-  user([User]) --> CF[CloudFront + S3<br/>React UI]
-  agent([MCP clients<br/>Claude Desktop, IDEs]) --> MCP
+  user([User]) --> CF[CloudFront<br/>HTTPS on *.cloudfront.net]
+  CF --> ALB[ALB<br/>accepts CloudFront only]
 
-  CF --> API
-  subgraph VPC["VPC (private subnets, VPC endpoints, no NAT)"]
-    API[FastAPI on ECS Fargate<br/>ARM64, SSE streaming]
-    MCP[MCP server<br/>search_docs, get_source]
-    AG[LangGraph agent]
-    ING[Ingestion Lambda]
+  subgraph VPC["VPC, two AZs, no NAT Gateway"]
+    subgraph Public["Public subnets"]
+      subgraph Task["ECS Fargate task, ARM64"]
+        WEB[nginx + React UI<br/>:8080]
+        API[FastAPI, SSE<br/>:8000]
+      end
+      ING[kb-ingest<br/>one-off Fargate task]
+    end
+    subgraph Private["Private subnets"]
+      DB[(Aurora Serverless v2<br/>PostgreSQL + pgvector<br/>chunks, cache, spend)]
+    end
   end
 
-  COG[Cognito] -.auth.-> API
-  S3IN[(S3 raw documents)] -- event --> SQS[[SQS + DLQ]] --> ING
+  ALB --> WEB --> API
+  COG[Cognito] -.access tokens.-> API
+  API --> DB
+  ING --> DB
+  API --> BR[Amazon Bedrock<br/>Nova, Titan embeddings]
   ING --> BR
-  ING --> VEC[(S3 Vectors)]
-  API --> AG
-  AG --> MCP
-  API --> VEC
-  MCP --> VEC
-  API --> BR[Amazon Bedrock<br/>Nova / Claude, Titan embeddings<br/>Guardrails]
-  API --> DDB[(DynamoDB<br/>conversations, feedback,<br/>semantic cache)]
+  SM[Secrets Manager<br/>DB password] -.-> API
+  S3GW[S3 gateway endpoint<br/>ECR layers] -.-> Task
 
   API -.traces.-> LF[Langfuse]
-  API -.metrics, logs.-> CW[CloudWatch + X-Ray]
-  GH[GitHub Actions<br/>OIDC, eval gate] -.deploys.-> API
+  API -.metrics, logs.-> CW[CloudWatch]
+  GH[GitHub Actions<br/>OIDC, eval gate] -.images.-> ECR[(ECR)] -.-> Task
   TF[Terraform] -.provisions.-> VPC
 ```
