@@ -49,7 +49,7 @@
     "routing.escalation_rate": 0,
     "routing.escalations_passed": null,
     "cost.projected_usd": 0.00153923,
-    "cost.projected_usd_per_question": 0.00004160081081081081,
+    "cost.projected_usd_per_question": 4.160081081081081e-05,
     "latency.ttft_p50_ms": 34563.8,
     "latency.ttft_p95_ms": 40217.7,
     "latency.total_p95_ms": 63456.4
@@ -229,7 +229,7 @@
         "0.732 Definitions > Pillars of the Framework p.15",
         "0.686 Cloud Foundations > Design principles p.35"
       ],
-      "answer": "According to the AWS Well-Architected Framework, the design principles of the Reliability pillar are:\n\n• Automatically recover from failure: [2]\n• Test recovery procedures: [2]",
+      "answer": "According to the AWS Well-Architected Framework, the design principles of the Reliability pillar are:\n\n\u2022 Automatically recover from failure: [2]\n\u2022 Test recovery procedures: [2]",
       "refused": false,
       "citations": {
         "valid": 2,
@@ -319,7 +319,7 @@
         "0.702 Cloud Workloads > Cost optimization > Design principles p.940",
         "0.693 Cloud Workloads > Cost optimization > Evaluate cost when selecting services > COST05-BP01 Identify workload requirements for cost p.999"
       ],
-      "answer": "According to the AWS Well-Architected Framework, the design principles of the Cost Optimization pillar are:\n\n• Implement Cloud Financial Management: To optimize workload costs effectively, incorporate Cloud Financial Management practices into your development and operations processes. [1]\n• Adopt a consumption model: Design workloads to consume resources efficiently and scale based on demand. Implement mechanisms to match resource provisioning with actual utilization [1]\n• Measure business outcomes relative to costs: Define and track metrics that correlate workload costs with business outcomes. Understand the relationship between resource consumption and value delivery for each workload component. [4]\n• Use managed services and automation: Design workloads to take advantage of managed services and automated operations wherever possible. [4]\n• Implement granular cost allocation: Design workloads with cost visibility in mind, enabling detailed tracking and attribution of resource costs. [4]",
+      "answer": "According to the AWS Well-Architected Framework, the design principles of the Cost Optimization pillar are:\n\n\u2022 Implement Cloud Financial Management: To optimize workload costs effectively, incorporate Cloud Financial Management practices into your development and operations processes. [1]\n\u2022 Adopt a consumption model: Design workloads to consume resources efficiently and scale based on demand. Implement mechanisms to match resource provisioning with actual utilization [1]\n\u2022 Measure business outcomes relative to costs: Define and track metrics that correlate workload costs with business outcomes. Understand the relationship between resource consumption and value delivery for each workload component. [4]\n\u2022 Use managed services and automation: Design workloads to take advantage of managed services and automated operations wherever possible. [4]\n\u2022 Implement granular cost allocation: Design workloads with cost visibility in mind, enabling detailed tracking and attribution of resource costs. [4]",
       "refused": false,
       "citations": {
         "valid": 5,
@@ -371,7 +371,7 @@
         "0.689 Cloud Workloads > Performance efficiency > Design principles p.830",
         "0.654 Cloud Workloads > Performance efficiency > Validate workload performance requirements > PERF01-BP02 Evaluate the trade-offs between performance and other non-functional requirements p.839"
       ],
-      "answer": "The design principles of the Performance Efficiency pillar are:\n\n• Use managed services to reduce operational complexity: Reduce the effort of advanced technology implementation by delegating complex tasks to your cloud vendor. [2]\n• Monitor, test, and improve [2]\n• Design for change and variable demand: Build loosely coupled, distributed architectures so that purpose-built components can scale independently and you can mix serverless and containerized services based on the performance needs of each one. [4]",
+      "answer": "The design principles of the Performance Efficiency pillar are:\n\n\u2022 Use managed services to reduce operational complexity: Reduce the effort of advanced technology implementation by delegating complex tasks to your cloud vendor. [2]\n\u2022 Monitor, test, and improve [2]\n\u2022 Design for change and variable demand: Build loosely coupled, distributed architectures so that purpose-built components can scale independently and you can mix serverless and containerized services based on the performance needs of each one. [4]",
       "refused": false,
       "citations": {
         "valid": 3,
@@ -419,7 +419,7 @@
         "0.709 Cloud Foundations > Design principles p.35",
         "0.729 Cloud Workloads > Operational excellence p.260"
       ],
-      "answer": "The design principles of the Operational Excellence pillar are:\n\n• Implement observability for actionable insights: [1]\n• Safely automate where possible: [1]\n• Refine operations frequently: [3]\n• Anticipate failure: [3]\n• Learn from all operational events and metrics: [3]",
+      "answer": "The design principles of the Operational Excellence pillar are:\n\n\u2022 Implement observability for actionable insights: [1]\n\u2022 Safely automate where possible: [1]\n\u2022 Refine operations frequently: [3]\n\u2022 Anticipate failure: [3]\n\u2022 Learn from all operational events and metrics: [3]",
       "refused": false,
       "citations": {
         "valid": 5,
@@ -465,7 +465,7 @@
         "0.696 Cloud Workloads > Sustainability > Design principles for sustainability in the cloud p.1070",
         "0.702 Cloud Foundations > Design principles p.35"
       ],
-      "answer": "The design principles for sustainability in the cloud are:\n\n• Design for flexibility to allow for the rapid adoption of new efficient technologies. [1]\n• Align computational approach to problem complexity: Apply the least resource-intensive approach that satisfies the business requirement. [2]\n• Minimize the footprint of data and its processing: Retain only data with a defined business purpose, assigning every data set a business owner and an expiration date. [2]\n• Maximize utilization: Right-size workloads and implement efficient design to drive high utilization and maximize the energy efficiency of the underlying hardware. [3]\n• Anticipate and adopt new, more efficient hardware and software offerings: Support the upstream improvements your partners and suppliers make to help you reduce the impact of your cloud workloads. [3]\n• Understand your impact: Measure the impact of your cloud workload and model the future impact of your workload. [4]\n• Establish sustainability goals: For each cloud workload, establish long-term sustainability goals such as reducing the compute and storage resources required per transaction. [4]",
+      "answer": "The design principles for sustainability in the cloud are:\n\n\u2022 Design for flexibility to allow for the rapid adoption of new efficient technologies. [1]\n\u2022 Align computational approach to problem complexity: Apply the least resource-intensive approach that satisfies the business requirement. [2]\n\u2022 Minimize the footprint of data and its processing: Retain only data with a defined business purpose, assigning every data set a business owner and an expiration date. [2]\n\u2022 Maximize utilization: Right-size workloads and implement efficient design to drive high utilization and maximize the energy efficiency of the underlying hardware. [3]\n\u2022 Anticipate and adopt new, more efficient hardware and software offerings: Support the upstream improvements your partners and suppliers make to help you reduce the impact of your cloud workloads. [3]\n\u2022 Understand your impact: Measure the impact of your cloud workload and model the future impact of your workload. [4]\n\u2022 Establish sustainability goals: For each cloud workload, establish long-term sustainability goals such as reducing the compute and storage resources required per transaction. [4]",
       "refused": false,
       "citations": {
         "valid": 7,
@@ -517,7 +517,7 @@
         "0.860 Definitions > Pillars of the Framework p.15",
         "0.794 Release notes > Historic AWS Well-Architected Framework releases p.1131"
       ],
-      "answer": "The pillars of the AWS Well-Architected Framework are:\n\n• Operational excellence [4]\n• Security [4]\n• Reliability [4]\n• Cost optimization [1]\n• Performance efficiency [1]\n• Sustainability [1]",
+      "answer": "The pillars of the AWS Well-Architected Framework are:\n\n\u2022 Operational excellence [4]\n\u2022 Security [4]\n\u2022 Reliability [4]\n\u2022 Cost optimization [1]\n\u2022 Performance efficiency [1]\n\u2022 Sustainability [1]",
       "refused": false,
       "citations": {
         "valid": 6,
