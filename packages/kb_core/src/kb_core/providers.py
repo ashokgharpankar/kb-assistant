@@ -95,6 +95,7 @@ def get_chat_model(settings: Settings, model: str | None = None) -> BaseChatMode
             model=model or settings.ollama_chat_model,
             base_url=settings.ollama_base_url,
             temperature=0.1,
+            seed=settings.ollama_seed,
             num_predict=settings.answer_max_tokens,
             num_ctx=8192,  # Ollama's default (2048) would silently truncate the retrieved context
         )

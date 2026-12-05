@@ -1,6 +1,6 @@
 import pytest
 
-from kb_core.providers import EmbeddingSpace, PrefixedEmbeddings, embedding_space
+from kb_core.providers import EmbeddingSpace, PrefixedEmbeddings, embedding_space, get_chat_model
 from kb_core.settings import Settings
 
 from .conftest import WordHashEmbeddings
@@ -38,3 +38,13 @@ def test_each_provider_gets_its_own_table() -> None:
 def test_unknown_ollama_embedding_model_fails_loudly() -> None:
     with pytest.raises(ValueError):
         embedding_space(Settings(_env_file=None, ollama_embed_model="mystery-embed"))
+
+
+def test_ollama_chat_model_uses_the_configured_seed() -> None:
+    # A fixed seed keeps nightly evaluation scores comparable (answer.grounding_score).
+    from langchain_ollama import ChatOllama
+
+    seeded = get_chat_model(Settings(llm_provider="ollama"))
+    unseeded = get_chat_model(Settings(llm_provider="ollama", ollama_seed=None))
+    assert isinstance(seeded, ChatOllama) and seeded.seed == 42
+    assert isinstance(unseeded, ChatOllama) and unseeded.seed is None
