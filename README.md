@@ -64,6 +64,14 @@ CI fails a pull request that drops below the floors in [`eval/gate.toml`](eval/g
 Hybrid search (Phase 4) raised hit rate from 79% to 96–100%; the history is in
 [ADR 0011](docs/adr/0011-hybrid-search-reranking.md) and the [build log](docs/build-log.md).
 
+## Write-ups
+
+The build is written up on [Cloud Compass](https://cloudcompass.hashnode.dev/), including
+[hybrid search vs. a reranker](https://cloudcompass.hashnode.dev/from-79-to-100-retrieval-hit-rate-hybrid-search-helped-a-reranker-made-it-worse),
+[monitoring and eval gates](https://cloudcompass.hashnode.dev/knowing-when-your-rag-app-is-wrong),
+[laptop to AWS](https://cloudcompass.hashnode.dev/shipping-a-rag-app-what-broke-between-my-laptop-and-aws) and
+[cost controls](https://cloudcompass.hashnode.dev/making-my-rag-app-cheaper-without-making-it-wrong).
+
 ## Key design decisions
 
 25 ADRs in [docs/adr](docs/adr/README.md). The ones that shape the system most:
