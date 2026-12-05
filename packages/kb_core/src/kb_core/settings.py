@@ -28,6 +28,10 @@ class Settings(BaseSettings):
     ollama_base_url: str = "http://localhost:11434"
     ollama_chat_model: str = "llama3.2"
     ollama_embed_model: str = "nomic-embed-text"
+    # Fixed sampling seed for the local model. Without it the same commit scored 37-52% on
+    # answer.grounding_score across nightly CI runs (2026-11-28 to 12-05), enough to flip
+    # the regression check. None restores Ollama's random seed.
+    ollama_seed: int | None = 42
 
     aws_region: str = "us-east-1"
     bedrock_chat_model: str = "amazon.nova-micro-v1:0"
